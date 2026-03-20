@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>火星视界</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            background: #f5f5f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .phone-frame {
+            width: 375px;
+            height: 812px;
+            background: #ffffff;
+            border-radius: 50px;
+            box-shadow: 0 25px 100px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+            border: 12px solid #1a1a1a;
+        }
+
+        /* 上方30%渐变色背景 - 蓝紫色调 */
+        .gradient-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 244px;
+            background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 30%, #818cf8 60%, #c084fc 100%);
+            opacity: 0.25;
+            filter: blur(40px);
+            z-index: 0;
+        }
+
+        .gradient-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
+        }
+
+        /* 下方70%白色背景 */
+        .white-bg {
+            position: absolute;
+            top: 244px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #ffffff;
+            z-index: 0;
+        }
+
+        /* 过渡遮罩 */
+        .gradient-fade {
+            position: absolute;
+            top: 200px;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), #ffffff);
+            z-index: 1;
+        }
+
+        .status-bar {
+            height: 54px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e1b4b;
+            position: relative;
+            z-index: 10;
+        }
+
+        .content {
+            height: calc(100% - 54px - 100px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            position: relative;
+            z-index: 10;
+        }
+
+        .content::-webkit-scrollbar { width: 0px; }
+
+        /* 头部区域 */
+        .header {
+            padding: 20px 24px 20px;
+            position: relative;
+            z-index: 5;
+        }
+
+        .greeting {
+            font-size: 16px;
+            color: #4c51bf;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .username {
+            font-size: 24px;
+            font-weight: 800;
+            color: #1e1b4b;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .welcome-text {
+            font-size: 14px;
+            color: #4338ca;
+            line-height: 1.5;
+            font-weight: 500;
+            max-width: 95%;
+        }
+
+        .highlight {
+            color: #6366f1;
+            font-weight: 700;
+        }
+
+        /* 步骤区域 - 横向滑动布局 */
+        .task-section {
+            padding: 0 0 20px;
+            background: #ffffff;
+            position: relative;
+        }
+
+        .task-steps {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            padding: 0 20px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .task-steps::-webkit-scrollbar {
+            display: none;
+        }
+
+        .step-card {
+            flex: 0 0 70%;
+            background: #ffffff;
+            border: 1px solid rgba(99, 102, 241, 0.08);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 2px 12px rgba(99, 102, 241, 0.06);
+            text-align: left;
+            position: relative;
+            scroll-snap-align: center;
+            scroll-snap-stop: always;
+        }
+
+        .step-card.active {
+            background: linear-gradient(135deg, #eef2ff 0%, #ffffff 100%);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.1);
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .step-icon-mini {
+            width: 20px;
+            height: 20px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .step-card.active .step-icon-mini {
+            color: #6366f1;
+        }
+
+        .step-icon-mini svg {
+            width: 100%;
+            height: 100%;
+            stroke-width: 2;
+            fill: none;
+            stroke: currentColor;
+        }
+
+        .step-number {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e0e7ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 11px;
+            color: #6366f1;
+            flex-shrink: 0;
+        }
+
+        .step-card.active .step-number {
+            background: #6366f1;
+            color: white;
+        }
+
+        .step-title {
+            font-size: 15px;
+            color: #1e1b4b;
+            font-weight: 700;
+            flex: 1;
+        }
+
+        .step-card.active .step-title {
+            color: #4f46e5;
+        }
+
+        .step-desc {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.4;
+            margin-bottom: 12px;
+            margin-left: 28px;
+        }
+
+        .step-btn {
+            width: calc(100% - 28px);
+            margin-left: 28px;
+            padding: 10px 12px;
+            background: #1e1b4b;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .step-btn:hover {
+            background: #312e81;
+        }
+
+        .step-btn:disabled {
+            background: #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        /* 滑动指示器 */
+        .scroll-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .scroll-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            transition: all 0.3s;
+        }
+
+        .scroll-dot.active {
+            width: 20px;
+            border-radius: 3px;
+            background: #6366f1;
+        }
+
+        /* 项目区域 - 白色背景 */
+        .projects-section {
+            padding: 0 20px 24px;
+            background: #ffffff;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e1b4b;
+        }
+
+        .more-link {
+            font-size: 13px;
+            color: #6366f1;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .project-card {
+            background: #ffffff;
+            border: 1px solid rgba(99, 102, 241, 0.08);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 12px rgba(99, 102, 241, 0.05);
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .project-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.1);
+        }
+
+        .project-card.featured {
+            background: linear-gradient(135deg, #f5f3ff 0%, #ffffff 100%);
+            border: 1px solid rgba(139, 92, 246, 0.12);
+        }
+
+        .project-card.newbie {
+            background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+            border: 1px solid rgba(59, 130, 246, 0.12);
+        }
+
+        .project-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .badge-hot {
+            background: rgba(139, 92, 246, 0.1);
+            color: #7c3aed;
+        }
+
+        .badge-new {
+            background: rgba(59, 130, 246, 0.1);
+            color: #2563eb;
+        }
+
+        .project-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e1b4b;
+            margin-bottom: 4px;
+        }
+
+        .project-meta {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        .project-earning {
+            font-size: 15px;
+            font-weight: 800;
+            color: #6366f1;
+            margin-top: 8px;
+        }
+
+        .project-link {
+            display: inline-block;
+            margin-top: 8px;
+            color: #6366f1;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        /* 指南区域 - 白色背景 */
+        .guide-section {
+            padding: 0 20px 120px;
+            background: #ffffff;
+        }
+
+        .guide-tabs {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.1);
+            padding-bottom: 12px;
+        }
+
+        .guide-tab {
+            font-size: 15px;
+            font-weight: 700;
+            color: #94a3b8;
+            position: relative;
+            padding-bottom: 12px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .guide-tab.active {
+            color: #1e1b4b;
+        }
+
+        .guide-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            border-radius: 2px;
+        }
+
+        .guide-links {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            margin-bottom: 16px;
+        }
+
+        .guide-link {
+            color: #4f46e5;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+
+        .guide-link:hover {
+            color: #6366f1;
+            padding-left: 4px;
+        }
+
+        .guide-link::after {
+            content: '›';
+            color: #c7d2fe;
+            font-size: 18px;
+        }
+
+        .faq-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .faq-tag {
+            background: #f1f5f9;
+            padding: 8px 14px;
+            border-radius: 16px;
+            font-size: 13px;
+            color: #475569;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .faq-tag:hover {
+            background: #6366f1;
+            color: white;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+        }
+
+        /* 底部导航 - 悬浮胶囊 */
+        .bottom-nav {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            box-shadow: 0 4px 24px rgba(99, 102, 241, 0.12);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            border: 1px solid rgba(99, 102, 241, 0.08);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            color: #94a3b8;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-item.active {
+            color: #6366f1;
+        }
+
+        .nav-icon {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-card, .project-card {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-frame">
+        <!-- 上方30%渐变色 - 蓝紫色调 -->
+        <div class="gradient-bg"></div>
+        <!-- 过渡遮罩 -->
+        <div class="gradient-fade"></div>
+        <!-- 下方70%白色 -->
+        <div class="white-bg"></div>
+        
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#1e1b4b">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+                </svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#1e1b4b">
+                    <path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/>
+                </svg>
+                <div style="width: 24px; height: 12px; border: 2px solid #1e1b4b; border-radius: 4px; position: relative;">
+                    <div style="position: absolute; inset: 2px; background: #1e1b4b; border-radius: 2px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- 头部 -->
+            <div class="header">
+                <div class="greeting">晚上好，陈洋</div>
+                <div class="username">欢迎来到火星视界</div>
+                <div class="welcome-text">
+                    这是你的火星任务卡，<span class="highlight">首次合作仅需3步</span>就可获得收益：
+                </div>
+            </div>
+
+            <!-- 步骤流程 - 横向滑动卡片，每个占70%宽度 -->
+            <div class="task-section">
+                <div class="task-steps">
+                    <div class="step-card active">
+                        <div class="step-header">
+                            <div class="step-icon-mini">
+                                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="8.5" cy="7" r="4"></circle>
+                                    <line x1="20" y1="8" x2="20" y2="14"></line>
+                                    <line x1="23" y1="11" x2="17" y2="11"></line>
+                                </svg>
+                            </div>
+                            <div class="step-number">1</div>
+                            <div class="step-title">绑定媒体账号</div>
+                        </div>
+                        <div class="step-desc">系统会为你推荐适合的项目，支持多平台账号绑定</div>
+                        <button class="step-btn">去绑定</button>
+                    </div>
+                    
+                    <div class="step-card">
+                        <div class="step-header">
+                            <div class="step-icon-mini">
+                                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="9" y1="9" x2="15" y2="9"></line>
+                                    <line x1="9" y1="15" x2="15" y2="15"></line>
+                                    <polyline points="9 12 11 14 15 10"></polyline>
+                                </svg>
+                            </div>
+                            <div class="step-number">2</div>
+                            <div class="step-title">选择热门项目</div>
+                        </div>
+                        <div class="step-desc">报备审核周期2-3工作日，通过后即可开始创作</div>
+                        <button class="step-btn" disabled>去选择</button>
+                    </div>
+                    
+                    <div class="step-card">
+                        <div class="step-header">
+                            <div class="step-icon-mini">
+                                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                            </div>
+                            <div class="step-number">3</div>
+                            <div class="step-title">提交素材</div>
+                        </div>
+                        <div class="step-desc">素材审核周期2-3工作日，审核通过自动结算收益</div>
+                        <button class="step-btn" disabled>去提交</button>
+                    </div>
+                </div>
+                
+                <!-- 滑动指示器 -->
+                <div class="scroll-indicator">
+                    <div class="scroll-dot active"></div>
+                    <div class="scroll-dot"></div>
+                    <div class="scroll-dot"></div>
+                </div>
+            </div>
+
+            <!-- 推荐项目 -->
+            <div class="projects-section">
+                <div class="section-header">
+                    <div class="section-title">推荐项目</div>
+                    <a href="#" class="more-link">更多项目</a>
+                </div>
+
+                <div class="project-card featured">
+                    <div class="project-badge badge-hot">热门</div>
+                    <div class="project-title">星绘项目</div>
+                    <div class="project-meta">适合：真人出镜达人</div>
+                    <div class="project-earning">单项目收益：￥300 - ￥800</div>
+                    <a href="#" class="project-link">查看详情 →</a>
+                </div>
+
+                <div class="project-card newbie">
+                    <div class="project-badge badge-new">新手友好</div>
+                    <div class="project-title">豆包暑期项目</div>
+                    <div class="project-meta">适合：新手达人　亮点：暑期专项，门槛低</div>
+                    <div class="project-earning">单项目收益：￥300 - ￥800</div>
+                    <a href="#" class="project-link">查看详情 →</a>
+                </div>
+            </div>
+
+            <!-- 新手指南 -->
+            <div class="guide-section">
+                <div class="guide-tabs">
+                    <div class="guide-tab active">新手指南</div>
+                    <div class="guide-tab">最新通知</div>
+                </div>
+                
+                <div class="guide-links">
+                    <a href="#" class="guide-link">新手的操作指南</a>
+                    <a href="#" class="guide-link">收益规则和合作要求</a>
+                    <a href="#" class="guide-link">最新结算通知</a>
+                </div>
+
+                <div class="faq-tags">
+                    <div class="faq-tag">账号有什么要求？</div>
+                    <div class="faq-tag">素材有要求？</div>
+                    <div class="faq-tag">怎么发我收益？</div>
+                    <div class="faq-tag">火星视界是谁？</div>
+                    <div class="faq-tag">怎么发布作品？</div>
+                    <div class="faq-tag">我还有问题？</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 悬浮底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item active">
+                <svg class="nav-icon" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                </svg>
+                <span>首页</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                    <line x1="8" y1="21" x2="16" y2="21"/>
+                    <line x1="12" y1="17" x2="12" y2="21"/>
+                </svg>
+                <span>项目</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="1" x2="12" y2="23"/>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                <span>收益</span>
+            </div>
+            <div class="nav-item">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span>我的</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
